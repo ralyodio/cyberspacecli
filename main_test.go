@@ -37,6 +37,19 @@ func TestParseInput(t *testing.T) {
 	}
 }
 
+func TestIsExitWord(t *testing.T) {
+	for _, input := range []string{"exit", "quit", "/exit", "/quit", "EXIT", " exit ", "Quit"} {
+		if !isExitWord(input) {
+			t.Errorf("isExitWord(%q) = false, want true", input)
+		}
+	}
+	for _, input := range []string{"", "/", "exits", "view feed", "AutoResize=true"} {
+		if isExitWord(input) {
+			t.Errorf("isExitWord(%q) = true, want false", input)
+		}
+	}
+}
+
 // Every command the help text and README advertise has to resolve, whether or
 // not the user typed a slash.
 func TestRegisteredCommandsResolve(t *testing.T) {
