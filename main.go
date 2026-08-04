@@ -125,7 +125,7 @@ func main() {
 		arguments := parseInput(scanner.Text())
 		if len(arguments) == 0 { //Blank line, or only whitespace.
 			continue
-		} else if arguments[0] == "exit" || arguments[0] == "quit" {
+		} else if isExitWord(arguments[0]) {
 			csc.Config.StoredValues.RefreshToken = csc.Tokens.RefreshToken
 			csc.SaveConfig(csc.Config)
 			fmt.Println("Exiting cyberspace...")
@@ -200,6 +200,13 @@ func (c *commands) names() []string {
 // typing one here used to just produce "command not registered". Splitting on
 // whitespace rather than a single space means runs of spaces and a stray tab no
 // longer turn into empty arguments that the handlers would read as real ones.
+// Whether a line means "leave this prompt". Shared by the main prompt and the
+// settings sub-prompt so both take the same words, with or without a slash.
+func isExitWord(input string) bool {
+	word := strings.ToLower(strings.TrimLeft(strings.TrimSpace(input), "/"))
+	return word == "exit" || word == "quit"
+}
+
 func parseInput(input string) []string {
 	arguments := strings.Fields(input)
 	if len(arguments) == 0 {
@@ -741,18 +748,25 @@ func handlerEditSettings(csc *client.APIClient, cmd command) error {
 		printCurrentSettings(csc.Config.Settings)
 
 		fmt.Print("> ")
-		scanner.Scan()
-		input := scanner.Text()
-		arguments := strings.Split(input, "=")
-		if arguments[0] == "exit" {
-			fmt.Println("Exiting settings...")
+		if !scanner.Scan() { //Same as the main prompt: EOF is a way out, not a reason to spin.
+			fmt.Println()
 			break
-		} else if len(arguments) == 0 {
-			continue
-		} else if len(arguments) != 2 {
-			fmt.Println("Error: Incorrect formatting.")
+		}
+		input := strings.TrimSpace(scanner.Text())
+		if input == "" { //A blank line is not a malformed setting.
 			continue
 		}
+		if isExitWord(input) {
+			fmt.Println("Exiting settings...")
+			break
+		}
+		arguments := strings.Split(input, "=")
+		if len(arguments) != 2 {
+			fmt.Println("Error: Incorrect formatting. Use [settingname]=[new value], or 'exit' to leave.")
+			continue
+		}
+		arguments[0] = strings.TrimSpace(arguments[0])
+		arguments[1] = strings.TrimSpace(arguments[1])
 
 		err := setSetting(&csc.Config.Settings, arguments[0], arguments[1])
 		if err != nil {
@@ -810,7 +824,7 @@ func setSetting(s interface{}, fieldName string, value string) error {
 	}
 
 	//field.Set(reflect.ValueOf(value))
-	fmt.Printf("Set %s to %s", fieldName, value)
+	fmt.Printf("Set %s to %s\n", fieldName, value)
 	return nil
 }
 
