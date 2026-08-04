@@ -20,6 +20,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
+      # One platform failing should not cancel the others — when a build breaks,
+      # the useful question is which targets are affected, and fail-fast hides it.
+      fail-fast: false
       matrix:
         include:
           - goos: linux
